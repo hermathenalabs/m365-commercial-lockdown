@@ -1,0 +1,122 @@
+# Security Gate
+#
+# Secret detection and repository hygiene checks for the documentation guide.
+# The aggregate "Security Gate" job is the required status check on main.
+
+name: Security Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GITLEAKS_VERSION: "8.21.2"
+  TRUFFLEHOG_VERSION: "3.100.1"
+
+jobs:
+  secret-detection:
+    name: Secret Detection
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Full history for scanning
+
+      - name: Install Gitleaks CLI
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+
+      - name: Gitleaks scan (full history)
+        run: gitleaks git --config .gitleaks.toml --redact --verbose .
+
+      - name: Install TruffleHog
+        run: |
+          curl -sSfL "https://github.com/trufflesecurity/trufflehog/releases/download/v${TRUFFLEHOG_VERSION}/trufflehog_${TRUFFLEHOG_VERSION}_linux_amd64.tar.gz" \
+            | tar -xz -C /usr/local/bin trufflehog
+          trufflehog --version
+
+      - name: TruffleHog scan (verified secrets only)
+        run: |
+          # --fail returns 183 when verified secrets are found. Fail only on
+          # that code; report other non-zero codes as warnings.
+          exit_code=0
+          trufflehog git "file://${PWD}" --no-update --only-verified --fail || exit_code=$?
+          if [ "$exit_code" -eq 183 ]; then
+            echo "::error::Verified secrets found!"
+            exit 1
+          fi
+          if [ "$exit_code" -ne 0 ]; then
+            echo "::warning::TruffleHog completed with exit code ${exit_code}"
+          fi
+
+  docs-and-hygiene:
+    name: Docs and Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required files
+        run: |
+          missing=0
+          for file in README.md LICENSE SECURITY.md CONTRIBUTING.md CHANGELOG.md .gitleaks.toml; do
+            if [ ! -f "$file" ]; then
+              echo "::error::Required file missing: $file"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Install PyYAML
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Repository hygiene checks
+        run: python3 scripts/repo-hygiene-check.py
+
+      - name: Shellcheck (scripts, if any)
+        run: |
+          mapfile -t scripts < <(git ls-files '*.sh')
+          if [ "${#scripts[@]}" -eq 0 ]; then
+            echo "No shell scripts tracked."
+          else
+            shellcheck -x "${scripts[@]}"
+          fi
+
+  security-gate:
+    name: Security Gate
+    needs:
+      - secret-detection
+      - docs-and-hygiene
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Check job results
+        env:
+          SECRET_DETECTION: ${{ needs.secret-detection.result }}
+          DOCS_AND_HYGIENE: ${{ needs.docs-and-hygiene.result }}
+        run: |
+          echo "Job results:"
+          echo "  - Secret Detection: ${SECRET_DETECTION}"
+          echo "  - Docs and Hygiene: ${DOCS_AND_HYGIENE}"
+
+          failed=0
+          for result in "$SECRET_DETECTION" "$DOCS_AND_HYGIENE"; do
+            if [ "$result" != "success" ]; then
+              failed=1
+            fi
+          done
+
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::Security Gate failed: a required job did not succeed."
+            exit 1
+          fi
+          echo "All security checks passed."

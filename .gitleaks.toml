@@ -1,0 +1,19 @@
+# Gitleaks configuration for this repository.
+# Extends the default ruleset and adds a narrow allowlist for public values
+# (published checksums and key fingerprints), which are not credentials.
+
+title = "m365-commercial-lockdown gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Published artifact checksums and public key/certificate fingerprints are public values, not credentials"
+regexTarget = "line"
+regexes = [
+  # e.g. sha256: "3f6d0c30..."
+  '''(?i)[a-z0-9_]*sha(256|512)[a-z0-9_]*\s*[:=]\s*["'][0-9a-fA-F]{64,128}["']''',
+
+  # e.g. key_fingerprint: "FF8AD134..."  (40 or 64 hex)
+  '''(?i)[a-z0-9_]*(fingerprint|_fpr|keyid|key_id)[a-z0-9_]*\s*[:=]\s*["'][0-9a-fA-F]{16,64}["']''',
+]
