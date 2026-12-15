@@ -1,173 +1,220 @@
-# 3. Endpoint
+# Part 3. Windows computers
 
-Intune admin center. Platform Windows 10 and later. Settings catalog, except where a section names an endpoint security template.
+Steps 3.1, 3.2, and 3.3 apply to every company Windows computer and every employee. The policies from step 3.5 on are assigned only to the `CMMC` group.
 
-Assign the device policies in this part to `Company devices`. Assign nothing in this part twice. A device with two update rings reports a conflict and applies neither deadline. The same is true of two policies that set one Windows setting to two values.
+## 3.1 Stop employees from becoming local admins
 
-## Enrollment
+1. Entra admin center > **Entra ID** > **Devices** > **Overview** > **Device settings**.
+2. **Registering user is added as local administrator on the device during Microsoft Entra join**: **None**. Select **Save**.
 
-Devices → Windows → Enrollment → Automatic enrollment. Set the MDM user scope to the users who receive laptops.
+## 3.2 Turn on automatic enrollment
 
-Windows Hello for Business on that enrollment profile:
+1. Intune admin center > **Devices** > **Device onboarding** > **Enrollment** > **Windows** tab > **Automatic Enrollment**. Every Intune enrollment step in this guide starts at **Devices** > **Device onboarding** > **Enrollment**.
+2. **MDM user scope**: **All**. Select **Save**.
+
+Every company Windows computer enrolls in Intune. Intune applies Windows Hello for Business when a computer enrolls (step 6.1), so every employee gets it. The CUI-only policies are assigned to the `CMMC` group, so they still reach only that group.
+
+## 3.3 Set up each Windows computer
+
+Every employee sets up their company Windows computer this way. Each Windows computer runs Windows 11 Pro, fully updated. It starts from Windows setup (new, or reset with **Settings** > **System** > **Recovery** > **Reset this PC** > **Remove everything**). The employee must already have a passkey on a phone or a security key (Part 2, steps 2.3 and 2.4).
+
+Do not use a Temporary Access Pass for this step. CA03 requires **Phishing-resistant MFA**, and a Temporary Access Pass is not on that list, so CA03 refuses it.
+
+1. Employee: in Windows setup, choose **Set up for work or school** and enter your work email address.
+2. Employee: at the sign-in choice, select the passkey option, then approve on your phone or touch your security key.
+3. Windows joins Microsoft Entra ID and enrolls in Intune by itself. When Windows asks to set up Windows Hello, the employee sets a PIN of at least 6 digits.
+4. Verify: Intune admin center > **Devices** > **Windows** lists the Windows computer, and **Primary user** is the employee.
+
+## 3.4 How to create each policy in this part
+
+Unless a section says otherwise:
+
+1. Intune admin center > **Devices** > **Manage devices** > **Configuration** > **Create** > **New policy**.
+2. **Platform**: **Windows 10 and later**. **Profile type**: **Settings catalog**. Select **Create**.
+3. **Name**: the policy name in the section.
+4. **Add settings**: search for each setting name in the table and set the value shown.
+5. **Assignments**: `CMMC`. Select **Create**.
+
+Never create a second policy that sets one of these settings to a different value. Intune applies neither value when two policies disagree.
+
+Setting names below are the names in the Intune settings catalog.
+
+## 3.5 Windows Hardening
+
+Policy name: `Windows Hardening`.
 
 | Setting | Value |
-|---------|--------|
-| Configure Windows Hello for Business | Enabled |
-| TPM | Preferred |
-| Minimum PIN length | 6 |
-| Biometrics | Yes |
-| Anti-spoofing | Yes |
+|---------|-------|
+| Interactive Logon Machine Inactivity Limit | 600 |
+| Require a password when a computer wakes (on battery) | Enabled |
+| Require a password when a computer wakes (plugged in) | Enabled |
+| Network Security LAN Manager Authentication Level | Send LM and NTLMv2 responses only. Refuse LM and NTLM |
+| Network Security Do Not Store LAN Manager Hash Value On Next Password Change | Enable |
+| Configure SMB v1 server | Disabled |
+| Configure SMB v1 client driver | Enabled |
+| Configure MrxSmb10 driver | Disable driver (recommended) |
+| Apply UAC restrictions to local accounts on network logons | Enabled |
+| User Account Control Behavior Of The Elevation Prompt For Standard Users | Automatically deny elevation requests |
+| Turn off multicast name resolution | Enabled |
+| Set the default behavior for AutoRun | Enabled |
+| Default AutoRun Behavior | Do not execute any autorun commands |
+| Include command line in process creation events | Enabled |
+| Allow Internet Sharing | Block |
 
-Enroll the device and confirm the CUI user is the primary user before you enable the compliant-device policy from Part 2.
+600 is seconds, which is 10 minutes. **Interactive Logon Machine Inactivity Limit** is the setting that locks the screen. Microsoft's description: when a session is idle longer than this limit, "the screen saver will run, locking the session." No other policy in this guide sets the screen lock.
 
-## Local administrators
+The LAN Manager value is Microsoft's label for level 5, the level that refuses LM and NTLM. The words "Send LM" are part of that label.
 
-Endpoint security → Account protection → Local user group membership.
+## 3.6 Logon banner
+
+Policy name: `Logon Banner`.
 
 | Setting | Value |
-|---------|--------|
-| Local group | Administrators |
-| Group and user action | Add (Replace) |
-| User selection type | Manual |
-
-Members are the built-in local Administrator account and the Microsoft Entra joined device local administrator role. Look up that role's SID on a joined device. It starts with `S-1-12-1-`. Do not add the CUI user. Add (Replace) removes everyone you do not list, so the person who enrolled the PC is no longer a local administrator.
-
-Keep the built-in Administrator account in the group. Windows will not apply a policy that removes it.
-
-## Logon banner
-
-| Setting | Value |
-|---------|--------|
+|---------|-------|
 | Interactive Logon Message Title For Users Attempting To Log On | `WARNING: AUTHORIZED USE ONLY` |
-| Interactive Logon Message Text For Users Attempting To Log On | `This is a [Organization] information system. This system contains Controlled Unclassified Information, including export-controlled information. Use of this system may be monitored, recorded, and audited. Unauthorized use is prohibited and subject to criminal and civil penalties. Use of this system constitutes consent to monitoring and recording.` |
+| Interactive Logon Message Text For Users Attempting To Log On | `This is a [Company] information system. It is used to reach Controlled Unclassified Information. Use of this system may be monitored, recorded, and audited. Unauthorized use is prohibited and subject to criminal and civil penalties. Use of this system means you consent to monitoring and recording.` |
 
-Replace `[Organization]` with the legal name. Keep the monitoring and consent sentences.
+Replace `[Company]` with your company's legal name.
 
-## Password and lockout
+## 3.7 Password Policy
+
+Policy name: `Password Policy`. These rules cover passwords on the Windows computer itself.
 
 | Setting | Value |
-|---------|--------|
+|---------|-------|
 | Minimum Password Length | 14 |
-| Password Complexity | Enabled |
+| Password Complexity | 1 |
 | Password History Size | 24 |
 | Maximum Password Age | 365 |
 | Minimum Password Age | 1 |
-| Account lockout threshold | 3 |
-| Account lockout duration | 15 minutes |
-| Reset account lockout counter after | 15 minutes |
-| Allow Administrator Lockout | Enabled |
 
-The lockout values are the three fields of Account Lockout Policy: threshold 3, duration 15, reset 15.
+## 3.8 Account Lockout
 
-## Session lock
-
-This is the interactive screen lock. The value is seconds. 900 seconds is 15 minutes.
+Policy name: `Account Lockout`.
 
 | Setting | Value |
-|---------|--------|
-| Interactive Logon Machine Inactivity Limit | 900 |
-| Require a password when a computer wakes (on battery) | Enabled |
-| Require a password when a computer wakes (plugged in) | Enabled |
+|---------|-------|
+| Account Lockout Policy | Threshold 3, duration 15, reset counter after 15 |
+| Allow Administrator Lockout | 1 |
 
-After 15 minutes with no input, Windows locks the session and the lock screen hides what was on the display. Waking the PC requires the password. Do not also set Max Inactivity Time Device Lock. A second policy on the same lock conflicts with this one.
+## 3.9 Session Termination
 
-## Session termination
-
-These end a Remote Desktop session and an idle SMB session. They do not lock the interactive screen. The screen lock is the section above.
+Policy name: `Session Termination`.
 
 | Setting | Value |
-|---------|--------|
+|---------|-------|
 | Set time limit for active but idle Remote Desktop Services sessions | Enabled |
 | Idle session limit | 15 minutes |
 | End session when time limits are reached | Enabled |
 | Microsoft Network Server Amount Of Idle Time Required Before Suspending Session | 15 |
 
-End session when time limits are reached is required. Without it, Windows disconnects the Remote Desktop session and leaves it open.
+These end an idle Remote Desktop session and pause an idle file-sharing (SMB) session after 15 minutes.
 
-## BitLocker
+## 3.10 Audit Policy
 
-Endpoint security → Disk encryption.
-
-| Setting | Value |
-|---------|--------|
-| Require Device Encryption | Enabled |
-| Allow Standard User Encryption | Enabled |
-| Allow Warning For Other Disk Encryption | Disabled |
-| Choose drive encryption method and cipher strength (Windows 10 [Version 1511] and later) | Enabled |
-| Encryption method for operating system drives | XTS-AES 256-bit |
-| Encryption method for fixed data drives | XTS-AES 256-bit |
-| Encryption method for removable data drives | AES-CBC 256-bit |
-| Backup Directory | Backup the password to Microsoft Entra ID only |
-
-Encryption starts at the next reboot. The recovery key in Entra ID unlocks the disk. It is not a copy of CUI.
-
-## FIPS
+Policy name: `Audit Policy`.
 
 | Setting | Value |
-|---------|--------|
-| Allow Fips Algorithm Policy | Allow |
-
-## Audit and time
-
-One audit policy. Set each row.
-
-| Setting | Value |
-|---------|--------|
-| Account Logon Audit Credential Validation | Success and failure |
-| Account Logon Logoff Audit Logon | Success and failure |
-| Account Logon Logoff Audit Logoff | Success and failure |
-| Account Management Audit Other Account Management Events | Success and failure |
-| Account Management Audit Computer Account Management | Success and failure |
-| Audit User Account Management | Success and failure |
-| Audit Security Group Management | Success and failure |
-| Audit Changes to Audit Policy | Success and failure |
-| Audit Authentication Policy Change | Success and failure |
+|---------|-------|
+| Account Logon Audit Credential Validation | Success+ Failure |
+| Account Logon Logoff Audit Account Lockout | Failure |
+| Account Logon Logoff Audit Logon | Success+ Failure |
+| Account Logon Logoff Audit Logoff | Success |
+| Audit Other Logon Logoff Events | Success+Failure |
+| Audit Special Logon | Success+Failure |
+| Account Management Audit Computer Account Management | Success+ Failure |
+| Account Management Audit Other Account Management Events | Success+ Failure |
+| Audit Security Group Management | Success+Failure |
+| Audit User Account Management | Success+Failure |
+| Audit Authentication Policy Change | Success+Failure |
+| Audit Changes to Audit Policy | Success+Failure |
 | Detailed Tracking Audit Process Creation | Success |
-| Object Access Audit Removable Storage | Success and failure |
-| Privilege Use Audit Sensitive Privilege Use | Success and failure |
-| System Audit IPsec Driver | Success and failure |
+| Object Access Audit Removable Storage | Success+ Failure |
+| Privilege Use Audit Sensitive Privilege Use | Success+ Failure |
 | System Audit Security State Change | Success |
-| System Audit System Integrity | Success and failure |
+| System Audit System Integrity | Success+ Failure |
 
-Windows Time, in the same policy or its own:
+The values are written the way the catalog writes them, including the space in "Success+ Failure".
+
+## 3.11 Time Synchronization
+
+Policy name: `Time Synchronization`.
 
 | Setting | Value |
-|---------|--------|
+|---------|-------|
 | Enable Windows NTP Client | Enabled |
 | Configure Windows NTP Client | Enabled |
 | NtpServer | `time.nist.gov,0x9` |
 | Type | NTP |
+| SpecialPollInterval | 3600 |
 
-## Removable media
+## 3.12 Removable Media Control
 
-Set each of these to Enabled. Enabled means the deny is in force.
+Policy name: `Removable Media Control`. Enabled means the block is on.
 
 | Setting | Value |
-|---------|--------|
-| Removable Disks: Deny write access | Enabled |
+|---------|-------|
+| Removable Disks: Deny write access (User) | Enabled |
 | Removable Disks: Deny execute access | Enabled |
 | WPD Devices: Deny write access | Enabled |
 | CD and DVD: Deny write access | Enabled |
-| Floppy Drives: Deny write access | Enabled |
-| Tape Drives: Deny write access | Enabled |
 
-Deny write access for removable disks is a user setting. The others are device settings.
+## 3.13 FIPS algorithm policy, and record your Windows version
 
-## Windows Update
-
-One update ring, assigned to `Company devices`, and to no other group.
+Policy name: `FIPS Algorithm Policy`.
 
 | Setting | Value |
-|---------|--------|
-| Quality update deferral | 0 days |
-| Quality update deadline | 7 days |
-| Grace period | 2 days |
-| Feature update deadline | 30 days |
-| Automatic behavior | Auto install at maintenance time |
-| Microsoft Update | Off |
+|---------|-------|
+| Allow Fips Algorithm Policy | Allow |
 
-The 7-day quality deadline is the remediation window for this build. Do not assign a second ring.
+This tells Windows to use only FIPS-approved algorithms in programs that check this setting. It does not make Windows a FIPS-validated product. Microsoft's FIPS 140 validation covers named Windows releases, so the version of Windows you run decides the answer for requirement 3.13.11.
 
-## Firewall
+Do this on one Windows computer, then on each other Windows version you run:
 
-One Microsoft Defender firewall policy, assigned to `Company devices`. Inbound action Block on the domain, private, and public profiles. Outbound action Allow. Do not open a port for a single user without a named rule.
+1. Select **Start**, type `winver`, and press Enter. Write down the **Version** and the **OS Build**.
+2. Open Microsoft's Windows FIPS 140 validation page: https://learn.microsoft.com/en-us/windows/security/security-foundations/certification/fips-140-validation
+3. Find your Windows release in the list. If it is listed, write the module certificate numbers from that row in your System Security Plan.
+4. If your Windows release is not listed, write that in your System Security Plan. Requirement 3.13.11 is not met for those computers until Microsoft validates your release.
+
+## 3.14 BitLocker
+
+This one is not a settings catalog policy.
+
+1. Intune admin center > **Endpoint security** > **Disk encryption** > **Create Policy**.
+2. **Platform**: **Windows**. **Profile**: **BitLocker**. **Name**: `BitLocker Encryption`.
+
+| Setting | Value |
+|---------|-------|
+| Require Device Encryption | Enabled |
+| Allow Warning For Other Disk Encryption | Disabled |
+| Allow Standard User Encryption | Enabled |
+| Choose drive encryption method and cipher strength (Windows 10 [Version 1511] and later) | Enabled |
+| Select the encryption method for operating system drives | XTS-AES 256-bit |
+| Select the encryption method for fixed data drives | XTS-AES 256-bit |
+| Select the encryption method for removable data drives | AES-CBC 256-bit |
+| Choose how BitLocker-protected operating system drives can be recovered | Enabled |
+| Save BitLocker recovery information to AD DS for operating system drives | True |
+| Do not enable BitLocker until recovery information is stored to AD DS for operating system drives | True |
+
+3. **Assignments**: `CMMC`. Select **Create**.
+
+## 3.15 Windows Update
+
+1. Intune admin center > **Devices** > **By platform** > **Windows** > **Manage updates** > **Windows updates** > **Update rings** tab > **Create profile**.
+2. **Name**: `Windows Update Ring`.
+
+| Setting | Value |
+|---------|-------|
+| Microsoft product updates | Allow |
+| Windows drivers | Allow |
+| Quality update deferral period (days) | 0 |
+| Feature update deferral period (days) | 0 |
+| Automatic update behavior | Auto install at maintenance time |
+| Use deadline settings | Allow |
+| Deadline for feature updates | 30 |
+| Deadline for quality updates | 7 |
+| Grace period | 2 |
+
+3. **Assignments**: `CMMC`. Select **Create**.
+
+Assign only one update ring to each Windows computer.

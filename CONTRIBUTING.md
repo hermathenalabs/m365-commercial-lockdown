@@ -2,7 +2,7 @@
 
 This repository accepts **GitHub Issues and Discussions** for reporting Microsoft UI changes, errors, or questions. It does **not** accept pull requests. The guide is licensed under [CC BY-NC-ND 4.0](LICENSE) and is maintained directly by Hermathena Labs LLC, which makes every change to it.
 
-Feedback from defense industrial base practitioners who run their own Microsoft 365 tenants makes the guide better.
+Feedback from defense industrial base practitioners who run their own Microsoft 365 makes the guide better.
 
 ## Report Microsoft drift
 
@@ -13,7 +13,7 @@ Microsoft renames settings, moves portal blades, and changes defaults. If a step
 3. Say what the guide says, what you see now, and the date you saw it.
 4. Link the Microsoft Learn page or message center post if you have one.
 
-Remove tenant IDs, domain names, user names, IP addresses, and screenshots that show them. Never post CUI, credentials, or anything from a real assessment.
+Remove organization IDs, domain names, user names, IP addresses, and screenshots that show them. Never post CUI, credentials, or anything from a real assessment.
 
 ## Report an error in the guidance
 
@@ -21,7 +21,7 @@ Open an issue with the chapter, the section, what is wrong, and the source that 
 
 ## Ask a question
 
-Use [Discussions](https://github.com/hermathenalabs/m365-commercial-lockdown/discussions) for questions about applying the guide to your own tenant.
+Use [Discussions](https://github.com/hermathenalabs/m365-commercial-lockdown/discussions) for questions about applying the guide to your own Microsoft 365.
 
 ## Fixes and credit
 

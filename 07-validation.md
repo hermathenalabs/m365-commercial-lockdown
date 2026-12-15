@@ -1,37 +1,49 @@
-# 7. Validation
+# Part 7. Validation
 
-Do this on one CUI user's laptop after the policies have synced. Intune status Succeeded is the first check. The device is the second.
+Run every check. Write down the date, who ran it, and the result for each one. Keep that record for your assessment.
 
-## Identity
+## Sign-in
 
-- Security Defaults is off.
-- The five Conditional Access policies are On.
-- The break-glass account is excluded from each of them.
-- A member of `CUI users` with no enrolled device is blocked once the compliant-device policy is On.
-- That user has completed one Microsoft Authenticator registration, and a sign-in asks for it.
-- The user is not a member of the local Administrators group.
+- [ ] Entra admin center > **Entra ID** > **Overview** > **Properties** > **Manage security defaults** shows **Disabled**.
+- [ ] **Conditional Access** > **Policies** shows CA01 to CA08, every one **On**.
+- [ ] Every policy excludes `Emergency admins`, and nothing else.
+- [ ] **Authentication methods** > **Policies** shows only **Passkey (FIDO2)** and **Temporary Access Pass** turned on.
+- [ ] Your Passkey list (step 2.4) shows every employee ticked.
+- [ ] A passkey on a phone still signs in with **Microsoft Authenticator** turned off, and the sign-in does not offer a phone approval.
+- [ ] Sign in as a regular employee from a new private browser window at https://myaccount.microsoft.com. The sign-in asks for a passkey. A password alone does not get in.
+- [ ] Sign in as a member of `CMMC` from a personal computer. The sign-in is blocked.
+- [ ] Open **Entra ID** > **Monitoring & health** > **Sign-in logs**, select that blocked sign-in > **Conditional Access** tab. CA07 shows **Failure**.
+- [ ] Open a normal sign-in by a member of `CMMC` > **Conditional Access** tab. CA03 and CA07 show **Success**.
+- [ ] Each emergency admin account signs in to the Entra admin center with its security key. The Sentinel rule `Emergency admin account signed in` creates an incident within 2 hours.
 
-## Device
+- [ ] Intune admin center > **Devices** > **Device onboarding** > **Enrollment** > **Windows** tab > **Automatic Enrollment** shows **MDM user scope**: **All**.
+- [ ] Intune admin center > **Devices** > **Device onboarding** > **Enrollment** > **Windows** tab > **Windows Hello for Business** shows **Configure Windows Hello for Business**: **Enabled**.
 
-- The screen locks after 15 minutes with no input, the lock screen hides the session, and waking the PC requires the password.
-- BitLocker is encrypting or finished, and the recovery key is in Entra ID.
-- The sign-in screen shows `WARNING: AUTHORIZED USE ONLY` and the banner text from Part 3.
-- Real-time protection is on. Tamper protection is on. Network protection is Block.
-- Office Save As does not list OneDrive. AutoSave is off in Word, Excel, and PowerPoint.
-- Documents and Desktop are still local folders.
-- A USB drive cannot be written, and a program cannot be started from it.
-- Windows Update shows the single ring from Part 3. Intune does not report a second ring in conflict.
+## Windows computer
+
+Run these on one Windows computer used by a member of `CMMC`.
+
+- [ ] Intune admin center shows every policy from Parts 3 to 6 as **Succeeded** for this computer, and the computer as **Compliant**.
+- [ ] The employee signs in to Windows with Windows Hello (PIN, face, or fingerprint).
+- [ ] The employee is not a local admin: open **Command Prompt**, run `net localgroup administrators`, and the employee's account is not in the list.
+- [ ] You wrote down the Windows version, the build, and the FIPS 140 certificate numbers or "not listed" (step 3.13).
+- [ ] Leave the computer alone for 10 minutes. The screen locks.
+- [ ] The sign-in screen shows `WARNING: AUTHORIZED USE ONLY` and the banner text from Part 3.
+- [ ] **Control Panel** > **BitLocker Drive Encryption** shows BitLocker on for drive C:. The recovery key appears in Entra admin center > **Entra ID** > **Devices** > this computer > **BitLocker keys**.
+- [ ] Windows Security shows real-time protection on.
+- [ ] A USB drive cannot be written to, and a program on it does not run.
+- [ ] Word, Excel, and PowerPoint: AutoSave is off, and **Save As** does not offer OneDrive.
+- [ ] Documents and Desktop are folders on the local disk, not in OneDrive.
+- [ ] Intune admin center shows one update ring for this computer and no conflict.
 
 ## Logs
 
-In the Sentinel workspace, these tables each have rows from the last day: SigninLogs, AADNonInteractiveUserSignInLogs, AzureActivity, and DeviceEvents.
+- [ ] Sentinel > **Logs**: `SigninLogs | take 10` returns sign-ins from today.
+- [ ] Both Sentinel rules from Part 5 are listed under **Analytics** and **Enabled**.
 
-The alert from Part 5 exists, and it covers all four tables.
+## Windows computer of an employee outside the `CMMC` group
 
-## External tenants
+Run these on one Windows computer used by an employee who is not in the `CMMC` group.
 
-Outbound B2B collaboration on the default cross-tenant settings is Block.
-
-## CUI
-
-A test file saved from Word does not land in OneDrive or SharePoint. Delete the test file when you are done.
+- [ ] Intune admin center > **Devices** > **Windows** lists the computer.
+- [ ] The employee signs in to Windows with Windows Hello (PIN, face, or fingerprint).

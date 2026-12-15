@@ -1,37 +1,33 @@
-# 4. CUI containment
+# Part 4. CUI containment
 
-CUI is stored in the collaboration product the organization already uses. These settings stop Word, Excel, PowerPoint, and OneDrive from copying it into Microsoft 365.
+CUI lives only in the CUI enclave. Microsoft email, OneDrive, SharePoint, and Teams are for work that is not CUI. These two policies stop Windows and Office from copying files into OneDrive by default. Create them the way Part 3, step 3.4 describes, and assign both to `CMMC`.
 
-SharePoint, OneDrive, and Exchange are for work that is not CUI. Do not put CUI there.
+## 4.1 Block Known Folder Move
 
-## Block Known Folder Move
-
-Settings catalog. Assign to `Company devices`. The setting is device scope.
+Policy name: `Block Known Folder Move`.
 
 | Setting | Value |
-|---------|--------|
+|---------|-------|
 | Prevent users from moving their Windows known folders to OneDrive | Enabled |
 
-Documents and Desktop stay on the local disk.
+Documents and Desktop stay on the Windows computer's own disk, which BitLocker encrypts.
 
-## Office cloud save
+## 4.2 Office Cloud Save
 
-Settings catalog. Assign to `CUI users`. These settings are user scope. They follow the user.
+Policy name: `Office Cloud Save`.
 
 | Setting | Value |
-|---------|--------|
-| Show OneDrive Sign In | Disabled |
-| Turn off AutoSave by default in Word | Enabled |
-| Turn off AutoSave by default in Excel | Enabled |
-| Turn off AutoSave by default in PowerPoint | Enabled |
-| Disable user from setting personal site as default location | Enabled |
+|---------|-------|
+| Show OneDrive Sign In (User) | Disabled |
+| Turn off AutoSave by default in Word (User) | Enabled |
+| Turn off AutoSave by default in Excel (User) | Enabled |
+| Turn off AutoSave by default in PowerPoint (User) | Enabled |
+| Disable user from setting personal site as default location (User) | Enabled |
 
-Read the value, not the friendliness of the label. Show OneDrive Sign In is Disabled. Turn off AutoSave by default is Enabled.
+Set the values exactly as shown. **Show OneDrive Sign In** is **Disabled**. **Turn off AutoSave by default** is **Enabled**.
 
-Each AutoSave setting has a required child, the AutoSave default, set to AutoSave Is Off By Default. Word, Excel, and PowerPoint each need that child. Saving the parent without the child fails.
+Each AutoSave setting has a child setting. Set it to **AutoSave Is Off By Default** for Word, Excel, and PowerPoint. Intune does not save the policy without it.
 
-## What you do not get from a policy
+## 4.3 The rule for people
 
-There is no settings-catalog switch that uninstalls the OneDrive sync client. Removing the client is an application assignment.
-
-Save As to a local folder still works. The file goes back into the collaboration product when the work is done. That is the handling rule.
+Open and save CUI only inside the CUI enclave. A file that lands on the Windows computer's disk stays protected by BitLocker. Move it into the CUI enclave and delete the local copy the same day.

@@ -1,84 +1,101 @@
-# 5. Defender and monitoring
+# Part 5. Defender and monitoring
 
-One policy for each of the three sections below. A second policy that sets the same Windows setting to a different value conflicts, and the device applies neither.
+Assign every policy in this part to `CMMC`.
 
-Assign each policy to `Company devices`.
+## 5.1 Connect Defender to Intune
 
-## Antivirus
+1. Defender portal > **System** > **Settings** > **Endpoints** > **General** > **Advanced features** > **Microsoft Intune connection**: **On**. Select **Save preferences**.
+2. Intune admin center > **Endpoint security** > **Microsoft Defender for Endpoint**. Verify: **Connection status** shows **Enabled**.
 
-Endpoint security → Antivirus, or the settings catalog names in the table. Tamper protection is on in this policy.
+## 5.2 Onboard Windows computers to Defender
+
+1. Intune admin center > **Endpoint security** > **Endpoint detection and response** > **Create Policy**.
+2. **Platform**: **Windows**. **Profile**: **Endpoint detection and response**. **Name**: `Defender Onboarding`.
+3. **Microsoft Defender for Endpoint client configuration package type**: **Auto from connector**.
+4. **Assignments**: `CMMC`. Select **Create**.
+
+Defender vulnerability management then scans each onboarded Windows computer. The update ring in Part 3 patches what it finds.
+
+## 5.3 Antivirus
+
+1. Intune admin center > **Endpoint security** > **Antivirus** > **Create Policy**.
+2. **Platform**: **Windows**. **Profile**: **Microsoft Defender Antivirus**. **Name**: `Defender Antivirus`.
 
 | Setting | Value |
-|---------|--------|
+|---------|-------|
 | Allow Realtime Monitoring | Allowed |
 | Allow Behavior Monitoring | Allowed |
-| Allow Cloud Protection | Allowed |
-| Cloud Block Level | High |
-| Cloud Extended Timeout | 50 |
-| Enable Network Protection | Enabled (block mode) |
-| PUA Protection | On |
-| Allow Script Scanning | Allowed |
-| Allow Email Scanning | Allowed |
 | Allow Archive Scanning | Allowed |
-| Allow Full Scan On Mapped Network Drives | Not allowed |
+| Allow Script Scanning | Allowed |
+| Allow scanning of all downloaded files and attachments | Allowed |
+| Allow Email Scanning | Allowed |
 | Allow Full Scan Removable Drive Scanning | Allowed |
-| Signature Update Interval | 4 |
-| Check For Signatures Before Running Scan | Enabled |
+| Real Time Scan Direction | Monitor all files (bi-directional) |
+| PUA Protection | PUA Protection on |
+| Enable Network Protection | Enabled (block mode) |
+| Cloud Block Level | High |
 | Submit Samples Consent | Send safe samples automatically |
-| Avg CPU Load Factor | 50 |
-| Disable Catchup Full Scan | Disabled |
-| Disable Catchup Quick Scan | Disabled |
-| TamperProtection | Enabled |
+| Signature Update Interval | 4 |
 
-Disable Catchup Full Scan set to Disabled means the catch-up scan runs. The same is true of the quick scan.
+3. **Assignments**: `CMMC`. Select **Create**.
 
-Signature Update Interval is hours.
+Signature Update Interval is in hours. Network protection in block mode shows an Edge page that says your organization blocked a site. To allow a site, add a URL allow indicator in the Defender portal. Network protection stays in block mode.
 
-Network protection Block is what produces an Edge page that says the organization blocked a site. When a site has to be reachable, add an allow indicator for that URL. Leave network protection in Block.
+## 5.4 Attack surface reduction
 
-Onboard the devices to Defender through the Intune connector. One onboarding profile, assigned to `Company devices`, package type Auto from connector.
+1. Intune admin center > **Endpoint security** > **Attack surface reduction** > **Create Policy**.
+2. **Platform**: **Windows**. **Profile**: **Attack Surface Reduction Rules**. **Name**: `Attack Surface Reduction`.
+3. Set every rule below to **Block**.
 
-In the Defender portal, turn the Intune connection on.
-
-Defender for Business vulnerability management is the vulnerability scan. Review the open vulnerabilities on a schedule. The update ring in Part 3 is how operating-system flaws from that scan get patched.
-
-## Attack surface reduction
-
-Set every rule below to Block.
-
+- Block abuse of exploited vulnerable signed drivers (Device)
+- Block Adobe Reader from creating child processes
+- Block all Office applications from creating child processes
 - Block credential stealing from the Windows local security authority subsystem
 - Block executable content from email client and webmail
-- Block all Office applications from creating child processes
+- Block execution of potentially obfuscated scripts
+- Block JavaScript or VBScript from launching downloaded executable content
 - Block Office applications from creating executable content
 - Block Office applications from injecting code into other processes
-- Block JavaScript or VBScript from launching downloaded executable content
-- Block execution of potentially obfuscated scripts
-- Block Win32 API calls from Office macros
-- Block process creations originating from PSExec and WMI commands
-- Block untrusted and unsigned processes that run from USB
-- Block Adobe Reader from creating child processes
 - Block Office communication application from creating child processes
 - Block persistence through WMI event subscription
-- Block abuse of exploited vulnerable signed drivers
+- Block process creations originating from PSExec and WMI commands
+- Block untrusted and unsigned processes that run from USB
+- Block Win32 API calls from Office macros
 - Use advanced protection against ransomware
 
-## Sentinel
+4. **Assignments**: `CMMC`. Select **Create**.
 
-Create a Log Analytics workspace and enable Microsoft Sentinel on it. Set retention to 365 days. That is the retention period for this build.
+## 5.5 Firewall
 
-Connect:
+1. Intune admin center > **Endpoint security** > **Firewall** > **Create Policy**.
+2. **Platform**: **Windows**. **Profile**: **Windows Firewall**. **Name**: `Windows Firewall`.
 
-- Microsoft Entra ID, including non-interactive sign-ins
-- Azure Activity
-- Microsoft Defender XDR
+| Setting | Value |
+|---------|-------|
+| Enable Domain Network Firewall | True |
+| Enable Private Network Firewall | True |
+| Enable Public Network Firewall | True |
 
-Create a scheduled alert that fires when any of these tables stops arriving. The hours are the gap that counts as a failure for this build.
+3. **Assignments**: `CMMC`. Select **Create**.
 
-| Table | Fire when the newest row is older than |
-|-------|------------------------------------------|
-| SigninLogs | 8 hours |
-| AADNonInteractiveUserSignInLogs | 4 hours |
-| AzureActivity | 48 hours |
-| DeviceEvents | 24 hours |
+## 5.6 Sentinel log storage
 
-Review new incidents on a schedule and keep the review record.
+Microsoft Entra keeps sign-in logs for 30 days. Sentinel keeps them for a year and sends alerts.
+
+1. Azure portal > **Log Analytics workspaces** > **Create**. **Name**: `cui-logs`. Pick the region closest to you. Select **Review + Create** > **Create**.
+2. Azure portal > **Microsoft Sentinel** > **Create** > select `cui-logs` > **Add**.
+3. In Sentinel, open **Content hub**, install the **Microsoft Entra ID** solution, then open **Data connectors** > **Microsoft Entra ID** > **Open connector page**. Check **Sign-In Logs**, **Non-Interactive User Sign-In Log**, and **Audit Logs**. Select **Apply Changes**.
+4. Set log retention to 365 days: `cui-logs` > **Settings** > **Usage and estimated costs** > **Data Retention** > 365 days.
+
+## 5.7 Sentinel alerts
+
+Create each rule in Sentinel > **Analytics** > **Create** > **Scheduled query rule**. Run each every 1 hour over the last 1 hour, except where the table says otherwise. Create an incident for each alert.
+
+| Rule name | Query | Runs |
+|-----------|-------|------|
+| `Emergency admin account signed in` | `SigninLogs \| where UserPrincipalName startswith "emergency-admin"` | Every 1 hour over the last 1 hour |
+| `Sign-in logs stopped arriving` | `SigninLogs \| where TimeGenerated > ago(24h) \| summarize Count = count() \| where Count == 0` | Every 24 hours over the last 24 hours |
+
+**Alert threshold** for both: **Is greater than** 0.
+
+Review new incidents every business day. Keep a record of each review.

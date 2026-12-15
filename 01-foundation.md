@@ -1,41 +1,55 @@
-# 1. Foundation
+# Part 1. Foundation
 
-## License
+Do these steps in order. Do not turn anything off yet. Security Defaults stays as it is until Part 2.
 
-Every user that a Conditional Access policy in Part 2 targets needs Entra ID P1. Every user who enrolls a Windows device needs Intune. Every enrolled device needs Defender for Business.
+## 1.1 Buy and assign Business Premium
 
-Microsoft 365 Business Premium includes Entra ID P1, Intune, and Defender for Business. Office 365 E5 does not. An Office 365 E5 user is not covered by Conditional Access and cannot enroll a device under this build until that user also has those three service plans.
+1. Buy Microsoft 365 Business Premium for every employee.
+2. Microsoft 365 admin center > **Billing** > **Licenses** > **Microsoft 365 Business Premium** > **Assign licenses**. Add every employee.
+3. Verify: open any employee in **Users** > **Active users** > **Licenses and apps**. **Microsoft 365 Business Premium** is checked.
 
-Open the user's license details and confirm Intune and Defender show Success before you enroll that user's device.
+## 1.2 Create the `CMMC` group
 
-Defender for Business is the antivirus in this guide. The settings stay inside Defender for Business. This build does not use Defender for Endpoint Plan 2.
+1. Entra admin center > **Entra ID** > **Groups** > **All groups** > **New group**.
+2. **Group type**: Security. **Group name**: `CMMC`. **Membership type**: Assigned.
+3. Under **Members**, add every employee who handles CUI. Add people only. Do not add computers.
+4. Select **Create**.
 
-## Groups
+## 1.3 Create the `Emergency admins` group
 
-Create two groups.
+1. Entra admin center > **Entra ID** > **Groups** > **All groups** > **New group**.
+2. **Group type**: Security. **Group name**: `Emergency admins`. **Membership type**: Assigned.
+3. Select **Create**. You add the two accounts in step 1.6.
 
-**CUI users.** A security group, assigned membership, not mail-enabled, not role-assignable. Name it `CUI users`. Put a person in it when that person handles CUI. Do not put device objects in it. A policy assigned to this group applies to that user, and a device setting in the policy applies to the Windows device where that user is the primary user.
+## 1.4 Turn on passkeys
 
-**Company devices.** A group of the Windows devices you enroll. The update ring, the firewall, antivirus, and the other device policies in Parts 3 and 5 target this group.
+1. Entra admin center > **Entra ID** > **Authentication methods** > **Policies** > **Passkey (FIDO2)**.
+2. Select the banner link to opt in to **passkey profiles**. Microsoft does not allow you to opt out later. If no banner shows, the company already opted in.
+3. **Configure** tab: **Allow self-service set up**: **Yes**.
+4. Select the **Default passkey profile**. **Passkey types**: **Device-bound**. Leave **Enforce attestation** and the key restriction settings as they are. Select **Save**.
+5. **Enable and target** tab: **Enable** On. **Add target** > **All users**. Select the **Default passkey profile**. Select **Save**.
 
-A person who is not in `CUI users` does not get the Office save lockdown.
+This one setting governs passkeys in Microsoft Authenticator and passkeys on FIDO2 security keys. Microsoft lists the Passkey (FIDO2) setting as the requirement for passkeys in Microsoft Authenticator.
 
-## Break-glass account
+## 1.5 Turn on Temporary Access Pass
 
-Create one cloud-only account. Assign Global Administrator. Set a long random password and store it offline. Do not use it for daily mail or daily administration.
+1. Entra admin center > **Entra ID** > **Authentication methods** > **Policies** > **Temporary Access Pass**.
+2. **Enable** On. **Target**: All users.
+3. **Configure**: **Default lifetime**: 1 hour. **One-time use**: No. Leave every other setting as it is.
+4. Select **Save**.
 
-Sign in once and confirm it reaches the Entra admin center. Exclude this account from every Conditional Access policy in Part 2, before any of those policies leave report-only.
+## 1.6 Create the two emergency admin accounts
 
-The daily administrator is a different account. That account is subject to every policy in Part 2.
+Do this once for each of the two accounts.
 
-## Security Defaults
+1. Entra admin center > **Entra ID** > **Users** > **New user** > **Create new user**.
+2. **User principal name**: `emergency-admin-1` (then `emergency-admin-2`) on your **.onmicrosoft.com** domain. Do not use your company's own email domain.
+3. **Assignments** > **Add role** > **Global Administrator**. Select **Create**.
+4. Open the new user > **Groups** > add it to `Emergency admins`.
+5. Open the new user > **Authentication methods** > **Add authentication method** > **Temporary Access Pass** > **Add**. Copy the pass.
+6. In a private browser window, go to https://mysignins.microsoft.com/security-info and sign in as the new account with the pass.
+7. **Add sign-in method** > **Passkey** > **Security key**. Insert one of the two FIDO2 security keys and follow the prompts.
+8. Verify: sign out, then sign in to the Entra admin center as the new account with the security key. You reach the admin center.
+9. Store each security key in a separate locked place. Record where in your System Security Plan.
 
-Turn Security Defaults off.
-
-Entra admin center → Identity → Overview → Properties → Manage security defaults → Disabled.
-
-Security Defaults and Conditional Access cannot both enforce. Part 2 is the multifactor control, and it applies to every in-scope user.
-
-## Before you enroll laptops
-
-Finish Part 2 through report-only, with the break-glass exclusion in place, before you turn on the compliant-device policy. That policy blocks a user whose device is not enrolled and compliant.
+Emergency admin accounts get no Business Premium license and are never used for daily work.
